@@ -1,0 +1,398 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>สตูดิโอกราฟไทย</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="claude:search" content="เครื่องมือสร้างกราฟภาษาไทย วางข้อมูลจาก Excel แล้วเลือกชนิดกราฟ 28 แบบ สลับเลขไทย เลือกฟอนต์ แต่งสี ปรับขนาด และบันทึกเป็น PNG หรือ SVG. Thai chart maker with Thai numerals.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;600&family=Sarabun:wght@400;700&family=Prompt:wght@400;600&family=Kanit:wght@400;600&family=Mitr:wght@400;600&family=Noto+Sans+Thai:wght@400;700&family=Noto+Serif+Thai:wght@400;700&family=IBM+Plex+Sans+Thai:wght@400;700&family=Chakra+Petch:wght@400;700&family=Pridi:wght@400;600&family=Taviraj:wght@400;700&family=K2D:wght@400;700&family=Mali:wght@400;700&family=Itim&family=Charm:wght@400;700&display=swap">
+<style>
+/* layout: ตั้งค่าด้านซ้าย กระดาษกราฟด้านขวา (จอแคบ: กราฟอยู่บน) */
+:root{--bg:#eef1f5;--panel:#fff;--fg:#17202e;--mute:#596477;--line:#d3d9e2;--accent:#2a5bd7;--on:#fff}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#11151c;--panel:#1a202b;--fg:#e8ecf3;--mute:#9aa5b8;--line:#303948;--accent:#86a8ff;--on:#0d1220;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#11151c;--panel:#1a202b;--fg:#e8ecf3;--mute:#9aa5b8;--line:#303948;--accent:#86a8ff;--on:#0d1220;color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font:14px/1.55 Anuphan,"Noto Sans Thai",sans-serif;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:16px}
+h1{font-size:22px;margin:0}
+.top{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px}
+.app{display:grid;grid-template-columns:340px minmax(0,1fr);gap:16px;align-items:start}
+@media(max-width:820px){.app{grid-template-columns:minmax(0,1fr)}.stage{order:-1}}
+.side,.stage{display:flex;flex-direction:column;gap:10px;min-width:0}
+details,.bar{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 12px}
+summary{font-weight:600;cursor:pointer}
+.g{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+.r{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end}
+.r>label{flex:1;min-width:0}
+label{display:flex;flex-direction:column;gap:2px;color:var(--mute);font-size:13px}
+label.c{flex-direction:row;align-items:center;gap:6px;color:var(--fg)}
+input,select,textarea,button{font:inherit;color:var(--fg);background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:5px 8px;max-width:100%}
+input[type=number],input[type=text],select{width:100%}
+input[type=color]{width:40px;height:32px;padding:2px}
+input[type=range]{padding:0;border:0;width:100%}
+textarea{width:100%;min-height:170px;font-family:ui-monospace,"Sarabun",monospace;white-space:pre;tab-size:10}
+button{cursor:pointer}button.p{background:var(--accent);border-color:var(--accent);color:var(--on);font-weight:600}
+:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.hint{color:var(--mute);font-size:13px;margin:0}
+#fit{overflow:hidden;border:1px solid var(--line);border-radius:8px;background:repeating-conic-gradient(#ddd 0 25%,#fff 0 50%) 0 0/16px 16px}
+#chart{transform-origin:0 0}
+#msg{min-height:1.5em}
+#items,#chips{margin-top:8px}
+.it{display:flex;align-items:center;gap:4px;border:1px solid var(--line);border-radius:6px;padding:2px}
+.it.on{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.it button{border:0;background:none;padding:4px 6px}
+#chips button{width:28px;height:28px;padding:0}
+</style>
+<header class="top"><h1>สตูดิโอกราฟไทย</h1><button id="lang" type="button"></button></header>
+<div class="app">
+<div class="side">
+<details open><summary>ชนิดกราฟและข้อมูล</summary><div class="g">
+ <label>ชนิดกราฟ<select id="type"></select></label>
+ <p class="hint" id="hint"></p>
+ <label>ข้อมูล (คัดลอกจาก Excel มาวางได้ ใช้เลขไทยหรืออารบิกก็ได้)<textarea id="data" spellcheck="false"></textarea></label>
+ <div class="r"><button id="sample">ใช้ข้อมูลตัวอย่าง</button><label>เปิดไฟล์ CSV<input type="file" id="csv" accept=".csv,.tsv,.txt"></label></div>
+</div></details>
+<details open><summary>ตัวเลขและตัวอักษร</summary><div class="g">
+ <label class="c"><input type="checkbox" id="thai" checked>ใช้เลขไทย (๐–๙)</label>
+ <label class="c"><input type="checkbox" id="comma" checked>คั่นหลักพัน</label>
+ <label>ฟอนต์<select id="font"></select></label>
+ <label>เพิ่มฟอนต์จากเครื่อง เช่น TH Sarabun New (.ttf .otf .woff)<input type="file" id="fontfile" accept=".ttf,.otf,.woff,.woff2"></label>
+ <label>ขนาดตัวอักษร <output id="fsv"></output><input type="range" id="fs" min="10" max="40" value="18"></label>
+ <label>ชื่อกราฟ<input type="text" id="title" value="ยอดขายรายไตรมาส ปี 2569"></label>
+ <label>คำอธิบายใต้ชื่อ<input type="text" id="sub" value="หน่วย: พันบาท (ข้อมูลตัวอย่าง)"></label>
+ <div class="r"><label>ชื่อแกนนอน<input type="text" id="xn"></label><label>ชื่อแกนตั้ง<input type="text" id="yn"></label></div>
+ <div class="r"><label>แกนค่าต่ำสุด<input type="text" id="ymin" inputmode="decimal"></label><label>แกนค่าสูงสุด<input type="text" id="ymax" inputmode="decimal"></label></div>
+ <label class="c"><input type="checkbox" id="pct">ต่อท้ายตัวเลขด้วย %</label>
+ <div class="r"><label class="c"><input type="checkbox" id="labels" checked>ตัวเลขบนกราฟ</label><label class="c"><input type="checkbox" id="legend" checked>คำอธิบายสี</label><label class="c"><input type="checkbox" id="grid" checked>เส้นตาราง</label></div>
+</div></details>
+<details open><summary>สี</summary><div class="g">
+ <label>ชุดสี<select id="pal"></select></label>
+ <p class="hint">กดช่องสีเพื่อเปลี่ยนทีละสี ลำดับตรงกับชุดข้อมูลหรือหมวดหมู่</p>
+ <div class="r" id="swatches"></div>
+ <div class="r"><button id="addc" type="button">+ เพิ่มสี</button><button id="delc" type="button">− ลบสีท้าย</button></div>
+ <label>รหัสสี (พิมพ์หรือวางได้ คั่นด้วยเว้นวรรค)<input type="text" id="hex" spellcheck="false"></label>
+ <label class="c"><input type="checkbox" id="each">แท่งแต่ละหมวดคนละสี (เมื่อมีข้อมูลชุดเดียว)</label>
+ <div class="r"><label>พื้นหลัง<input type="color" id="bgc" value="#ffffff"></label><label>ตัวอักษร<input type="color" id="fgc" value="#1b2330"></label></div>
+ <label class="c"><input type="checkbox" id="clear">พื้นหลังโปร่งใส</label>
+</div></details>
+<details open><summary>ขนาด</summary><div class="g">
+ <label>ขนาดสำเร็จรูป<select id="preset"><option value="">กำหนดเอง</option><option value="960x600" selected>มาตรฐาน 960×600</option><option value="1280x720">สไลด์ 16:9</option><option value="1024x768">4:3</option><option value="1080x1080">จัตุรัส (โซเชียล)</option><option value="1123x794">A4 แนวนอน</option><option value="794x1123">A4 แนวตั้ง</option></select></label>
+ <div class="r"><label>กว้าง (px)<input type="number" id="w" value="960" min="300" max="3000"></label><label>สูง (px)<input type="number" id="h" value="600" min="240" max="3000"></label></div>
+</div></details>
+</div>
+<div class="stage">
+ <div id="fit"><div id="chart"></div></div>
+ <div class="bar"><p class="hint">สีของกราฟนี้ (กดที่กราฟหรือชื่อเพื่อเลือก)</p><div class="r" id="items"></div><div class="r" id="chips" hidden></div></div>
+ <div class="bar r"><label>ความละเอียด PNG<select id="scale"><option value="1">1 เท่า</option><option value="2" selected>2 เท่า (คมชัด)</option><option value="4">4 เท่า (งานพิมพ์)</option></select></label><button class="p" id="png">บันทึก PNG</button><button id="svg">บันทึก SVG</button></div>
+ <p class="hint" id="msg" role="status"></p>
+</div>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/echarts/5.5.0/echarts.min.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const Q='หมวด,สินค้า ก,สินค้า ข,สินค้า ค\nไตรมาส 1,120,90,60\nไตรมาส 2,150,110,75\nไตรมาส 3,135,140,95\nไตรมาส 4,180,160,120';
+const S={
+ table:Q,
+ one:'หมวด,จำนวน\nอาหาร,4200\nเดินทาง,2500\nที่พัก,5800\nการศึกษา,1800\nอื่น ๆ,900',
+ water:'รายการ,เปลี่ยนแปลง\nรายได้,500\nต้นทุน,-220\nค่าแรง,-110\nรายได้อื่น,60\nภาษี,-45',
+ xy:'ส่วนสูง,น้ำหนัก,อายุ\n150,45,18\n158,52,22\n162,58,30\n168,60,25\n172,70,41\n178,74,35\n183,82,29',
+ values:'คะแนน\n'+[45,52,55,58,61,63,64,66,67,68,70,71,72,73,74,75,77,78,80,82,85,88,93].join('\n'),
+ box:'ห้อง ก,ห้อง ข,ห้อง ค\n55,48,62\n61,59,70\n68,63,74\n72,66,75\n75,71,79\n80,77,83\n92,85,88',
+ stock:'วันที่,เปิด,ปิด,ต่ำสุด,สูงสุด\n1 ธ.ค.,100,106,98,108\n2 ธ.ค.,106,103,101,109\n3 ธ.ค.,103,110,102,112\n4 ธ.ค.,110,115,108,118\n7 ธ.ค.,115,111,109,117',
+ flow:'ต้นทาง,ปลายทาง,จำนวน\nงบรวม,บุคลากร,50\nงบรวม,ดำเนินงาน,30\nงบรวม,ลงทุน,20\nดำเนินงาน,ค่าน้ำค่าไฟ,12\nดำเนินงาน,วัสดุ,18',
+ gauge:'ตัวชี้วัด,ค่า,ค่าเต็ม\nความสำเร็จ (%),72,100',
+ group:'กลุ่ม,เดือน,สำเร็จ,ซ้ำ\nหมวด ก,ม.ค.,1200,100\nหมวด ก,ก.พ.,1500,80\nหมวด ก,มี.ค.,900,300\nหมวด ข,ม.ค.,400,20\nหมวด ข,ก.พ.,650,60\nหมวด ข,มี.ค.,500,10\nหมวด ค,ม.ค.,200,15\nหมวด ค,ก.พ.,320,0\nหมวด ค,มี.ค.,280,25',
+ dual:'เดือน,จำนวนที่ตรวจ,% ที่ตรวจพบ\nก.ย.,1097724,11.9\nต.ค.,1530507,25.6\nพ.ย.,1785867,18.4',
+ tree:'ระดับ 1,ระดับ 2,ระดับ 3\nบัญชีตัวอย่าง | 1000 โพสต์,ช่องทาง ก | 600 โพสต์,หมวด 1 | 400 โพสต์\n,,หมวด 2 | 200 โพสต์\n,ช่องทาง ข | 400 โพสต์,หมวด 1 | 250 โพสต์\n,,หมวด 3 | 150 โพสต์'};
+const H={table:'แถวแรกเป็นหัวตาราง คอลัมน์แรกเป็นหมวดหมู่ คอลัมน์ถัดไปเป็นชุดข้อมูล',one:'สองคอลัมน์: ชื่อ, ค่า (ใช้เฉพาะชุดข้อมูลแรก)',water:'สองคอลัมน์: รายการ, ค่าที่เพิ่มหรือลด (ระบบเติมยอดรวมให้)',xy:'คอลัมน์: X, Y และคอลัมน์ที่สามคือขนาดฟอง',values:'หนึ่งคอลัมน์: ค่าดิบ ระบบแบ่งช่วงให้เอง',box:'แต่ละคอลัมน์คือหนึ่งกลุ่ม ใส่ค่าดิบในแถว',stock:'วันที่, ราคาเปิด, ปิด, ต่ำสุด, สูงสุด',flow:'ต้นทาง, ปลายทาง, จำนวน (ห้ามวนกลับ)',gauge:'ชื่อ, ค่า, ค่าเต็ม (ใช้แถวแรกแถวเดียว)',group:'คอลัมน์: กลุ่ม, รายการย่อย, แล้วตามด้วยชุดข้อมูล (เรียงแถวตามกลุ่ม)',dual:'สามคอลัมน์: หมวด, ค่าแกนซ้าย, ค่าแกนขวา (ถ้าหัวคอลัมน์มี % แกนขวาจะแสดง %)',tree:'หนึ่งแถวคือหนึ่งเส้นทาง ช่องว่างด้านหน้าหมายถึงซ้ำกับแถวบน ใช้ | เพื่อขึ้นบรรทัดใหม่'};
+const TYPES=[['แท่ง',[['bar','แท่งแนวตั้ง','table'],['hbar','แท่งแนวนอน','table'],['stack','แท่งซ้อน','table'],['hstack','แท่งซ้อนแนวนอน','table'],['groupstack','แท่งซ้อนแบ่งกลุ่ม (แกน 2 ชั้น)','group'],['stack100','แท่งซ้อน 100%','table'],['combo','แท่งผสมเส้น (ชุดสุดท้ายเป็นเส้น)','table'],['dual','แท่ง + เส้น สองแกน','dual'],['dualline','เส้นสองแกน','dual'],['waterfall','น้ำตก','water'],['pareto','พาเรโต','one']]],
+ ['เส้นและพื้นที่',[['line','เส้น','table'],['smooth','เส้นโค้ง','table'],['step','เส้นขั้นบันได','table'],['area','พื้นที่','table'],['areastack','พื้นที่ซ้อน','table']]],
+ ['สัดส่วน',[['pie','วงกลม','one'],['donut','โดนัท','one'],['rose','กุหลาบ','one'],['treemap','ทรีแมป','table'],['sunburst','ซันเบิร์สต์','table'],['funnel','กรวย','one']]],
+ ['การกระจายและสถิติ',[['scatter','จุดกระจาย','xy'],['bubble','ฟอง','xy'],['histogram','ฮิสโทแกรม','values'],['boxplot','กล่อง (Box plot)','box'],['heatmap','แผนที่ความร้อน','table']]],
+ ['อื่น ๆ',[['radar','เรดาร์','table'],['polar','แท่งเชิงขั้ว','table'],['gauge','มาตรวัด','gauge'],['candle','แท่งเทียน','stock'],['sankey','แซงคีย์','flow'],['tree','แผนผังเส้นโยง','tree']]]];
+const shape={};
+TYPES.forEach(([g,l])=>{const o=document.createElement('optgroup');o.label=g;l.forEach(([v,n,s])=>{o.append(new Option(n,v));shape[v]=s});$('type').append(o)});
+['Sarabun','Prompt','Kanit','Mitr','Noto Sans Thai','Noto Serif Thai','IBM Plex Sans Thai','Anuphan','Chakra Petch','Pridi','Taviraj','K2D','Mali','Itim','Charm'].forEach(f=>$('font').append(new Option(f,f)));
+const PALS={'สดใส (แยกสีง่าย)':['#2a78d6','#008300','#e87ba4','#eda100','#1baf7a','#eb6834','#4a3aa7','#e34948'],'พาสเทล':['#8fb8ed','#f4a7b9','#a8d8a8','#ffd58a','#c3aee6','#9ad9d6','#f7b58c','#c9d17a'],'ราชการ สุภาพ':['#1f3a68','#8a6d1d','#4f7d8c','#7a2e3a','#566b3a','#6b6f7b','#a65d2e','#40356b'],'โทนน้ำเงิน':['#0d366b','#184f95','#256abf','#3987e5','#6da7ec','#9ec5f4','#2f5d8a','#5b8db8'],'ขาวดำ (พิมพ์)':['#222222','#666666','#999999','#bbbbbb','#444444','#808080','#aaaaaa','#cccccc'],
+'สีรุ้ง 12 สี':['#e6261f','#f26b1d','#f7a11a','#f7d038','#a3e048','#49da9a','#34bbe6','#1b8fd6','#4355db','#7b45d1','#d23be7','#e83e8c'],
+'สีประจำวัน (อาทิตย์–เสาร์)':['#d62828','#f5c400','#f06ba8','#2a9d4b','#f77f00','#3a9bdc','#7b3fa0'],
+'สดจัด':['#ff1744','#2979ff','#00c853','#ffab00','#d500f9','#00b8d4','#ff6d00','#64dd17'],
+'โทนร้อน':['#7f0000','#b71c1c','#d84315','#ef6c00','#ff8f00','#ffb300','#fdd835','#ff7043'],
+'โทนเขียว':['#0b3d20','#1b5e20','#2e7d32','#43a047','#66bb6a','#9ccc65','#00796b','#4db6ac'],
+'โทนม่วงชมพู':['#4a148c','#6a1b9a','#8e24aa','#ab47bc','#ce93d8','#ad1457','#ec407a','#f48fb1'],
+'โทนดิน':['#5d4037','#8d6e63','#bf8b5e','#d9b382','#6b7f4a','#a3a86b','#b5563c','#37515f'],
+'รายงาน 10 สี':['#1f77b4','#ff7f0e','#2ca02c','#d62728','#9467bd','#8c564b','#e377c2','#7f7f7f','#17becf','#ffc000']};
+Object.keys(PALS).forEach(n=>$('pal').append(new Option(n,n)));
+let colors=[...Object.values(PALS)[0]];
+function swatches(){
+ $('swatches').replaceChildren(...colors.map((c,i)=>{const e=document.createElement('input');e.type='color';e.value=c;e.ariaLabel=(lang=='th'?'สีที่ ':'Color ')+(i+1);e.oninput=()=>{colors[i]=e.value;$('hex').value=colors.join(' ');draw()};return e}));
+ $('hex').value=colors.join(' ');$('addc').disabled=colors.length>=24;$('delc').disabled=colors.length<=1;
+}
+const hsl=(h,s,l)=>'#'+[0,8,4].map(n=>{const k=(n+h/30)%12;return Math.round(255*(l-s*Math.min(l,1-l)*Math.max(-1,Math.min(k-3,9-k,1)))).toString(16).padStart(2,'0')}).join('');
+
+const arabic=s=>s.replace(/[๐-๙]/g,d=>d.charCodeAt(0)-3664);
+const th=s=>$('thai').checked?String(s).replace(/\d/g,d=>'๐๑๒๓๔๕๖๗๘๙'[d]):String(s);
+const fmt=v=>v==null||v===''||isNaN(v)?'-':th(Number(v).toLocaleString('en-US',{maximumFractionDigits:2,useGrouping:$('comma').checked}));
+function parse(text){
+ const d=text.includes('\t')?'\t':text.includes(',')?',':';';
+ const rows=[];let row=[],c='',q=false;
+ for(let i=0;i<text.length;i++){const ch=text[i];
+  if(q){if(ch=='"'){if(text[i+1]=='"'){c+='"';i++}else q=false}else c+=ch}
+  else if(ch=='"'&&!c)q=true;else if(ch==d){row.push(c);c=''}else if(ch=='\n'){row.push(c);rows.push(row);row=[];c=''}else if(ch!='\r')c+=ch}
+ row.push(c);rows.push(row);
+ return rows.filter(r=>r.some(x=>x.trim()));
+}
+const num=s=>{const t=arabic(String(s??'')).replace(/[,\s%฿]/g,'');return t===''||isNaN(+t)?null:+t};
+function quantile(a,p){const i=(a.length-1)*p,l=Math.floor(i);return a[l]+((a[Math.min(l+1,a.length-1)])-a[l])*(i-l)}
+
+function build(){
+ const type=$('type').value,rows=parse($('data').value);
+ if(rows.length<2)throw'ต้องมีหัวตารางและข้อมูลอย่างน้อย 1 แถว';
+ const head=rows[0].map(x=>th(x.trim())),body=rows.slice(1);
+ const cats=body.map(r=>th((r[0]??'').trim()));
+ const names=head.slice(1),cols=names.map((_,j)=>body.map(r=>num(r[j+1])));
+ const fs=+$('fs').value,font=`"${$('font').value}", sans-serif`,fg=$('fgc').value,show=$('labels').checked,grid=$('grid').checked;
+ const text={color:fg,fontFamily:font,fontSize:fs};
+ const unit=$('pct').checked?'%':'',f=v=>fmt(v)+unit;
+ const soft=fg+'26';
+ const need=n=>{if(cols.length<n)throw`กราฟชนิดนี้ต้องมีอย่างน้อย ${n+1} คอลัมน์`};
+ if(!['histogram','boxplot','tree'].includes(type)){need(1);if(cols.every(c=>c.every(v=>v==null)))throw'ไม่พบตัวเลขในข้อมูล'}
+ const vl=(extra={})=>({show,...text,fontSize:fs*.85,formatter:p=>f(Array.isArray(p.value)?p.value[p.value.length-1]:p.value),...extra});
+ const ax=(kind,name,data,extra={})=>({type:kind,data,name:th(name),nameLocation:'middle',nameTextStyle:text,axisLabel:{...text,fontSize:fs*.85,...(kind=='value'?{formatter:f}:{})},axisLine:{lineStyle:{color:fg+'80'}},splitLine:{show:grid&&kind=='value',lineStyle:{color:soft}},...extra});
+ const xy=(cd,extra={})=>({xAxis:ax('category',$('xn').value,cd,{nameGap:fs*2.2}),yAxis:ax('value',$('yn').value,undefined,{nameGap:fs*3.6,...extra})});
+ const o={color:colors,animation:false,backgroundColor:$('clear').checked?'transparent':$('bgc').value,textStyle:{fontFamily:font,color:fg},
+  title:{text:th($('title').value),subtext:th($('sub').value),left:'center',top:10,textStyle:{...text,fontSize:fs*1.4,fontWeight:700},subtextStyle:{...text,fontSize:fs*.9}},
+  tooltip:{renderMode:'richText',valueFormatter:f,textStyle:{fontFamily:font}},
+  legend:{show:$('legend').checked,bottom:8,type:'scroll',textStyle:text,pageTextStyle:text},
+  grid:{left:fs*3.5,right:fs*2,top:fs*5.5,bottom:fs*(($('legend').checked?3:1)+($('xn').value?1.8:0)),containLabel:true}};
+ const series=(t,more=()=>({}))=>names.map((n,j)=>({name:n,type:t,data:cols[j],...more(j)}));
+ const pairs=()=>cats.map((n,i)=>({name:n,value:cols[0][i]})).filter(d=>d.value!=null&&d.value>=0);
+ const byCat=()=>({show:$('legend').checked,bottom:8,type:'scroll',textStyle:text,pageTextStyle:text});
+
+ switch(type){
+ case'bar':case'hbar':case'hstack':case'stack':case'stack100':case'combo':{
+  let data=cols;
+  if(type=='stack100'){const tot=cats.map((_,i)=>cols.reduce((a,c)=>a+Math.abs(c[i]||0),0));data=cols.map(c=>c.map((v,i)=>v==null||!tot[i]?null:v/tot[i]*100))}
+  const stacked=type.includes('stack'),flat=type=='hbar'||type=='hstack';
+  Object.assign(o,xy(cats,type=='stack100'?{max:100}:{}));
+  o.series=names.map((n,j)=>{const line=type=='combo'&&j==names.length-1&&names.length>1;return{name:n,type:line?'line':'bar',data:data[j],stack:stacked?'a':undefined,symbolSize:9,lineStyle:{width:3},barGap:'5%',label:vl({position:stacked?'inside':flat?'right':'top',...(stacked?{color:'#fff',textBorderColor:'#0009',textBorderWidth:2}:{})}),labelLayout:{hideOverlap:true}}});
+  if(flat){const c=o.xAxis,v=o.yAxis;o.xAxis={...v,name:th($('yn').value),nameGap:fs*2.2};o.yAxis={...c,name:th($('xn').value),nameGap:fs*5,inverse:true}}
+  break}
+ case'groupstack':{
+  need(2);const item=body.map(r=>th((r[1]??'').trim())),mid={};let start=0;
+  for(let i=1;i<=cats.length;i++)if(i==cats.length||cats[i]!=cats[start]){mid[Math.floor((start+i-1)/2)]=cats[start];start=i}
+  const edge=i=>i==0||cats[i]!=cats[i-1];
+  o.xAxis=[ax('category','',item,{axisLabel:{...text,fontSize:fs*.7,interval:0,rotate:90},axisTick:{show:false}}),
+   ax('category',$('xn').value,cats.map((_,i)=>mid[i]??''),{position:'bottom',offset:fs*5,axisLine:{show:false},axisTick:{show:true,interval:edge,length:fs*1.6},axisLabel:{...text,fontSize:fs*.85,interval:0},nameGap:fs*2.5})];
+  o.yAxis=ax('value',$('yn').value,undefined,{nameGap:fs*3.6});o.grid.bottom+=fs*2.5;
+  o.series=names.slice(1).map((n,j)=>({name:n,type:'bar',stack:'a',data:cols[j+1],label:vl({position:'top',show:show&&j==names.length-2,formatter:p=>f(cols.slice(1).reduce((a,c)=>a+(c[p.dataIndex]||0),0))}),labelLayout:{hideOverlap:true}}));break}
+ case'dual':case'dualline':{
+  need(2);const u2=names[1].includes('%')?'%':unit,f2=v=>fmt(v)+u2;
+  Object.assign(o,xy(cats));o.grid.right=fs*4.5;
+  o.yAxis=[{...o.yAxis,name:th($('yn').value||names[0])},ax('value',names[1],undefined,{nameGap:fs*3.2,splitLine:{show:false},axisLabel:{...text,fontSize:fs*.85,formatter:f2}})];
+  o.series=[0,1].map(j=>({name:names[j],type:j==0&&type=='dual'?'bar':'line',yAxisIndex:j,data:cols[j],symbolSize:9,lineStyle:{width:3},tooltip:{valueFormatter:j?f2:f},label:vl({position:'top',formatter:p=>(j?f2:f)(p.value)}),labelLayout:{hideOverlap:true}}));break}
+ case'tree':{
+  const roots=[],path=[];
+  body.forEach(r=>{let started=false,list=roots;for(let d=0;d<head.length;d++){const v=(r[d]??'').trim();let node;
+   if(v){node=list.find(n=>n.key==v);if(!node){node={key:v,name:th(v.split('|').map(x=>x.trim()).join('\n')),depth:d,children:[]};list.push(node)}started=true}
+   else{if(started||!path[d]||!list.includes(path[d]))node=null;else node=path[d]}
+   if(!node)break;if(v){path[d]=node;path.length=d+1}list=node.children}});
+  if(!roots.length)throw'ไม่พบข้อมูลสำหรับแผนผัง';
+  const paint=n=>{n.label={backgroundColor:colors[n.depth%colors.length]};n.children.forEach(paint)};roots.forEach(paint);
+  o.legend={show:false};
+  o.series=[{type:'tree',orient:'LR',data:[roots.length>1?{name:'',children:roots}:roots[0]],initialTreeDepth:-1,expandAndCollapse:false,roam:false,symbolSize:1,left:fs*5,right:fs*6,top:fs*5.5,bottom:fs*1.5,edgeShape:'curve',lineStyle:{color:fg+'80'},
+   label:{position:'inside',align:'center',verticalAlign:'middle',fontFamily:font,fontSize:fs*.75,color:'#fff',textBorderColor:'#0008',textBorderWidth:2,padding:[4,8],borderRadius:4,lineHeight:fs}}];break}
+ case'line':case'smooth':case'step':case'area':case'areastack':
+  Object.assign(o,xy(cats));o.series=series('line',()=>({smooth:type=='smooth',step:type=='step'?'middle':false,stack:type=='areastack'?'a':undefined,areaStyle:type.startsWith('area')?{opacity:type=='area'?.25:.8}:undefined,symbolSize:9,lineStyle:{width:3},label:vl({position:'top'}),labelLayout:{hideOverlap:true}}));break;
+ case'waterfall':{
+  let sum=0;const d=cols[0].map((v,i)=>{const a=sum;sum+=v||0;return[i,a,sum,v||0]});d.push([d.length,0,sum,sum]);
+  Object.assign(o,xy([...cats,'รวม']));o.legend={show:false};
+  o.series=[{type:'custom',data:d,encode:{x:0,y:[1,2]},tooltip:{formatter:p=>fmt(p.value[3])},renderItem:(p,api)=>{const i=api.value(0),a=api.coord([i,api.value(1)]),b=api.coord([i,api.value(2)]),w=api.size([1,0])[0]*.6,v=api.value(3);
+   const color=i==d.length-1?colors[0]:v>=0?colors[1%colors.length]:colors[7%colors.length];
+   const rect={type:'rect',shape:{x:a[0]-w/2,y:Math.min(a[1],b[1]),width:w,height:Math.abs(a[1]-b[1])},style:{fill:color}};
+   return{type:'group',children:show?[rect,{type:'text',style:{text:fmt(v),x:a[0],y:Math.min(a[1],b[1])-4,textAlign:'center',textVerticalAlign:'bottom',fill:fg,font:`${fs*.85}px ${font}`}}]:[rect]}}}];break}
+ case'pareto':{
+  const d=pairs().sort((a,b)=>b.value-a.value),t=d.reduce((a,x)=>a+x.value,0);if(!t)throw'ผลรวมต้องมากกว่าศูนย์';let s=0;
+  Object.assign(o,xy(d.map(x=>x.name),{max:100}));o.tooltip.valueFormatter=v=>fmt(v)+'%';
+  o.series=[{name:'ร้อยละ',type:'bar',data:d.map(x=>x.value/t*100),label:vl({position:'top'})},{name:'ร้อยละสะสม',type:'line',symbolSize:9,data:d.map(x=>(s+=x.value)/t*100),label:vl({position:'top',formatter:p=>p.dataIndex?fmt(p.value):''}),labelLayout:{hideOverlap:true}}];break}
+ case'pie':case'donut':case'rose':
+  o.legend=byCat();o.series=[{type:'pie',radius:type=='donut'?['38%','64%']:type=='rose'?['15%','66%']:'64%',roseType:type=='rose'?'area':false,center:['50%','53%'],data:pairs(),itemStyle:{borderColor:$('bgc').value,borderWidth:2},label:{show,...text,fontSize:fs*.85,formatter:p=>`${p.name}\n${fmt(p.value)} (${fmt(p.percent)}%)`}}];break;
+ case'funnel':
+  o.legend=byCat();o.series=[{type:'funnel',top:fs*5.5,bottom:fs*4,left:'12%',width:'60%',gap:3,data:pairs(),label:{show:true,...text,formatter:p=>show?`${p.name}: ${fmt(p.value)}`:p.name}}];break;
+ case'treemap':case'sunburst':{
+  const data=cats.map((n,i)=>names.length>1?{name:n,children:names.map((s,j)=>({name:s,value:Math.max(0,cols[j][i]||0)}))}:{name:n,value:Math.max(0,cols[0][i]||0)});
+  const label={show:true,fontFamily:font,fontSize:fs*.8,color:'#fff',textBorderColor:'#0009',textBorderWidth:2,formatter:p=>show?`${p.name}\n${fmt(p.value)}`:p.name};
+  data.forEach((d,i)=>{const c=colors[i%colors.length];d.itemStyle={color:c};if(type=='sunburst')d.children?.forEach(x=>x.itemStyle={color:c+'c0'})});
+  o.legend={show:false};
+  o.series=[type=='treemap'?{type:'treemap',top:fs*5,bottom:12,left:12,right:12,roam:false,nodeClick:false,breadcrumb:{show:false},data,label:{...label,position:'inside'},levels:[{itemStyle:{gapWidth:2},upperLabel:{show:false}},{itemStyle:{gapWidth:1}}],upperLabel:{show:names.length>1,formatter:p=>p.treePathInfo.length<2?'':show?`${p.name} ${fmt(p.value)}`:p.name,height:fs*1.8,fontFamily:font,fontSize:fs*.85,color:fg},itemStyle:{gapWidth:2,borderColor:$('bgc').value}}:{type:'sunburst',radius:['12%','82%'],center:['50%','56%'],nodeClick:false,data,label:{...label,rotate:'radial',minAngle:8},itemStyle:{borderColor:$('bgc').value,borderWidth:2}}];break}
+ case'scatter':case'bubble':{
+  need(1);const d=body.map(r=>[num(r[0]),num(r[1]),num(r[2])]).filter(p=>p[0]!=null&&p[1]!=null);
+  const max=Math.max(1,...d.map(p=>Math.abs(p[2]||0)));
+  o.xAxis=ax('value',$('xn').value||head[0],undefined,{nameGap:fs*2.2,scale:true});o.yAxis=ax('value',$('yn').value||head[1],undefined,{nameGap:fs*3.6,scale:true});o.legend={show:false};o.grid.bottom=fs*3;
+  o.tooltip.formatter=p=>p.value.filter(v=>v!=null&&v!=='').map((v,i)=>`${head[i]}: ${fmt(v)}`).join('\n');
+  o.series=[{type:'scatter',data:d,symbolSize:v=>type=='bubble'?8+Math.sqrt(Math.abs(v[2]||0)/max)*50:12,itemStyle:{opacity:.8},label:vl({position:'top',formatter:p=>fmt(p.value[1])}),labelLayout:{hideOverlap:true}}];break}
+ case'histogram':{
+  const v=body.map(r=>num(r[0])).filter(x=>x!=null);if(!v.length)throw'ไม่พบตัวเลขในคอลัมน์แรก';
+  const min=Math.min(...v),max=Math.max(...v),k=Math.ceil(Math.log2(v.length))+1,w=(max-min)/k||1,n=Array(k).fill(0);
+  v.forEach(x=>n[Math.min(k-1,Math.floor((x-min)/w))]++);
+  Object.assign(o,xy(n.map((_,i)=>`${fmt(min+i*w)}–${fmt(min+(i+1)*w)}`)));o.legend={show:false};o.grid.bottom=fs*3;
+  o.series=[{name:'ความถี่',type:'bar',barCategoryGap:'2%',data:n,label:vl({position:'top'})}];break}
+ case'boxplot':{
+  const groups=head.map((_,j)=>body.map(r=>num(r[j])).filter(x=>x!=null).sort((a,b)=>a-b));
+  if(groups.some(g=>!g.length))throw'ทุกคอลัมน์ต้องมีตัวเลข';
+  Object.assign(o,xy(head,{scale:true}));o.legend={show:false};o.grid.bottom=fs*3;
+  o.tooltip.formatter=p=>['ต่ำสุด','ควอร์ไทล์ 1','มัธยฐาน','ควอร์ไทล์ 3','สูงสุด'].map((n,i)=>`${n}: ${fmt(p.value[i+1])}`).join('\n');
+  o.series=[{type:'boxplot',data:groups.map(g=>[0,.25,.5,.75,1].map(p=>quantile(g,p))),itemStyle:{color:colors[0]+'55',borderColor:colors[0],borderWidth:2}}];break}
+ case'heatmap':{
+  const d=[];cols.forEach((c,j)=>c.forEach((v,i)=>v!=null&&d.push([i,j,v])));const a=d.map(x=>x[2]);
+  o.xAxis=ax('category',$('xn').value,cats,{nameGap:fs*2.2});o.yAxis=ax('category',$('yn').value,names,{inverse:true,nameGap:fs*5});o.legend={show:false};
+  o.grid.bottom=fs*6;o.visualMap={min:Math.min(...a),max:Math.max(...a),orient:'horizontal',left:'center',bottom:8,calculable:false,text:[fmt(Math.max(...a)),fmt(Math.min(...a))],textStyle:text,inRange:{color:['#e6eefb',colors[0]]}};
+  o.tooltip.formatter=p=>`${cats[p.value[0]]} · ${names[p.value[1]]}: ${fmt(p.value[2])}`;
+  o.series=[{type:'heatmap',data:d,itemStyle:{borderColor:$('bgc').value,borderWidth:2},label:vl({color:'#fff',textBorderColor:'#000a',textBorderWidth:2})}];break}
+ case'radar':{
+  const max=Math.max(...cols.flat().map(v=>v||0))*1.1||1;
+  o.radar={indicator:cats.map(n=>({name:n,max})),center:['50%','55%'],radius:'62%',axisName:text,splitLine:{show:grid,lineStyle:{color:soft}},splitArea:{show:false},axisLine:{lineStyle:{color:soft}}};
+  o.tooltip.formatter=p=>p.name+'\n'+p.value.map((v,i)=>`${cats[i]}: ${fmt(v)}`).join('\n');
+  o.series=[{type:'radar',symbolSize:7,data:names.map((n,j)=>({name:n,value:cols[j],areaStyle:{opacity:.12},label:{show:show&&names.length==1,...text,formatter:p=>fmt(p.value)}}))}];break}
+ case'polar':
+  o.polar={radius:['10%','65%'],center:['50%','55%']};o.angleAxis={type:'category',data:cats,axisLabel:text};o.radiusAxis={axisLabel:{...text,fontSize:fs*.75,formatter:fmt},splitLine:{show:grid,lineStyle:{color:soft}}};
+  o.series=series('bar',()=>({coordinateSystem:'polar',stack:'a'}));break;
+ case'gauge':{
+  const v=cols[0][0],max=cols[1]?.[0]||100;if(v==null)throw'แถวแรกต้องมีค่า';o.legend={show:false};
+  o.series=[{type:'gauge',min:0,max,center:['50%','60%'],radius:'70%',progress:{show:true,width:28},axisLine:{lineStyle:{width:28,color:[[1,soft]]}},axisTick:{show:false},splitLine:{show:false},pointer:{show:false},axisLabel:{...text,fontSize:fs*.75,distance:36,formatter:x=>fmt(Math.round(x))},title:{...text,offsetCenter:[0,'30%']},detail:{...text,fontSize:fs*2.6,offsetCenter:[0,0],formatter:x=>fmt(x)},data:[{value:v,name:cats[0]}]}];break}
+ case'candle':
+  need(4);Object.assign(o,xy(cats,{scale:true}));o.legend={show:false};o.grid.bottom=fs*3;
+  o.tooltip.formatter=p=>p.name+'\n'+head.slice(1,5).map((n,i)=>`${n}: ${fmt(p.value[i+1])}`).join('\n');
+  o.series=[{type:'candlestick',data:cats.map((_,i)=>cols.slice(0,4).map(c=>c[i])),itemStyle:{color:colors[1%colors.length],borderColor:colors[1%colors.length],color0:colors[7%colors.length],borderColor0:colors[7%colors.length]}}];break;
+ case'sankey':{
+  need(2);const links=body.map(r=>({source:th((r[0]||'').trim()),target:th((r[1]||'').trim()),value:num(r[2])})).filter(l=>l.source&&l.target&&l.value>0);
+  const nodes=[...new Set(links.flatMap(l=>[l.source,l.target]))];o.legend={show:false};
+  o.series=[{type:'sankey',top:fs*5.5,bottom:16,left:16,right:fs*8,data:nodes.map(name=>({name})),links,label:{...text,fontSize:fs*.85,formatter:p=>show?`${p.name} ${fmt(p.value)}`:p.name},lineStyle:{color:'gradient',opacity:.4}}];break}
+ }
+ if($('each').checked)o.series.forEach(x=>{if(x.type=='bar'&&o.series.filter(y=>y.type=='bar').length==1)x.colorBy='data'});
+ const lo=num($('ymin').value),hi=num($('ymax').value),va=[].concat(o.yAxis||[],o.xAxis||[]).find(a=>a.type=='value');
+ if(va&&!['scatter','bubble'].includes(type)){if(lo!=null)va.min=lo;if(hi!=null)va.max=hi;
+  if(lo!=null&&hi!=null&&hi>lo){const e=10**Math.floor(Math.log10((hi-lo)/8));va.interval=[1,2,5,10,20].map(m=>m*e).find(m=>(hi-lo)/m<=8)}}
+ // เว้นชื่อแกนตั้งให้พ้นตัวเลขหลักมาก
+ const vy=[].concat(o.yAxis||[])[0];
+ if(vy?.type=='value'&&vy.name){const top=type=='dual'||type=='dualline'?Math.max(...cols[0].map(v=>v||0)):Math.max(0,...cats.map((_,i)=>cols.reduce((a,c)=>a+Math.abs(c[i]||0),0)));vy.nameGap=Math.max(vy.nameGap||0,fs*(.48*fmt(top).length+1.4));o.grid.left=fs*4}
+ const by=(list,key)=>{o._items=list.map((n,i)=>[n,i]);o._pick=p=>list.indexOf(key(p))};
+ const fixed=(list,pick)=>{o._items=list.map(([n,i])=>[t(n),i%colors.length]);o._pick=pick};
+ const byData=['pie','donut','rose','funnel'].includes(type);
+ if(byData)by(pairs().map(d=>d.name),p=>p.name);
+ else if(type=='treemap'||type=='sunburst')by(cats,p=>(p.treePathInfo||[])[1]?.name);
+ else if(type=='sankey')by(o.series[0].data.map(d=>d.name),p=>p.dataType=='edge'?p.data.source:p.name);
+ else if(type=='waterfall')fixed([['เพิ่มขึ้น',1],['ลดลง',7],['รวม',0]],p=>p.dataIndex==cats.length?2:p.value[3]>=0?0:1);
+ else if(type=='candle')fixed([['ราคาขึ้น',1],['ราคาลง',7]],p=>p.value[2]>=p.value[1]?0:1);
+ else if(o.series[0].colorBy=='data'||o.series.some(x=>x.colorBy=='data'))by(o.xAxis.data&&type!='hbar'&&type!='hstack'?o.xAxis.data:type=='hbar'||type=='hstack'?o.yAxis.data:cats,p=>p.name);
+ else if(type=='radar')by(names,p=>p.name);
+ else if(type=='tree')fixed(head.map((h,i)=>[h,i]),p=>p.data.depth??-1);
+ else if(type=='groupstack')by(names.slice(1),p=>p.seriesName);
+ else if(type=='pareto')by(o.series.map(x=>x.name),p=>p.seriesName);
+ else if(['scatter','bubble','histogram','boxplot','heatmap','gauge'].includes(type))fixed([['สีกราฟ',0]],()=>0);
+ else by(names,p=>p.seriesName);
+ return o;
+}
+let sel=-1,sig='';
+function setColor(i,c){const base=[...colors];while(colors.length<=i)colors.push(base[colors.length%base.length]);colors[i]=c;swatches();draw()}
+function panel(){
+ const items=last?._items||[],key=JSON.stringify([lang,items]);
+ if(key!=sig){sig=key;sel=-1;$('items').replaceChildren(...items.map(([name,i],k)=>{
+  const d=document.createElement('span'),c=document.createElement('input'),b=document.createElement('button');
+  d.className='it';c.type='color';c.ariaLabel=name;c.oninput=()=>setColor(i,c.value);b.type='button';b.textContent=name;b.onclick=()=>select(k);d.append(c,b);return d}))}
+ [...$('items').children].forEach((d,k)=>{d.firstChild.value=colors[items[k][1]%colors.length];d.classList.toggle('on',k==sel)});
+ $('chips').hidden=sel<0;
+}
+function select(k){
+ sel=k;const i=last._items[k][1];
+ const all=[...new Set([...Object.values(PALS)[0],...PALS['สีรุ้ง 12 สี'],...PALS['พาสเทล'],'#1f3a68','#222222','#8d6e63','#999999'])];
+ $('chips').replaceChildren(...all.map(c=>{const b=document.createElement('button');b.type='button';b.style.background=c;b.ariaLabel=c;b.title=c;b.onclick=()=>setColor(i,c);return b}));
+ panel();
+}
+
+// ภาษาเมนู: ใช้ข้อความไทยเป็นคีย์ เนื้อหาในกราฟไม่ถูกแปล
+const EN={'สตูดิโอกราฟไทย':'Thai Chart Studio','ชนิดกราฟและข้อมูล':'Chart type and data','ชนิดกราฟ':'Chart type',
+'ข้อมูล (คัดลอกจาก Excel มาวางได้ ใช้เลขไทยหรืออารบิกก็ได้)':'Data (paste from Excel; Thai or Arabic digits)','ใช้ข้อมูลตัวอย่าง':'Use sample data','เปิดไฟล์ CSV':'Open CSV file',
+'ตัวเลขและตัวอักษร':'Numbers and text','ใช้เลขไทย (๐–๙)':'Thai numerals (๐–๙)','คั่นหลักพัน':'Thousands separator','ฟอนต์':'Font','เพิ่มฟอนต์จากเครื่อง เช่น TH Sarabun New (.ttf .otf .woff)':'Add a font from your device, e.g. TH Sarabun New (.ttf .otf .woff)',
+'ขนาดตัวอักษร':'Font size','ชื่อกราฟ':'Chart title','คำอธิบายใต้ชื่อ':'Subtitle','ชื่อแกนนอน':'X axis title','ชื่อแกนตั้ง':'Y axis title','ตัวเลขบนกราฟ':'Data labels','คำอธิบายสี':'Legend','เส้นตาราง':'Gridlines',
+'สี':'Colors','ชุดสี':'Palette','กดช่องสีเพื่อเปลี่ยนทีละสี ลำดับตรงกับชุดข้อมูลหรือหมวดหมู่':'Click a swatch to change one color. Order follows the series or categories.','พื้นหลัง':'Background','ตัวอักษร':'Text','พื้นหลังโปร่งใส':'Transparent background',
+'ขนาด':'Size','ขนาดสำเร็จรูป':'Size preset','กำหนดเอง':'Custom','มาตรฐาน 960×600':'Standard 960×600','สไลด์ 16:9':'Slide 16:9','จัตุรัส (โซเชียล)':'Square (social)','A4 แนวนอน':'A4 landscape','A4 แนวตั้ง':'A4 portrait','กว้าง (px)':'Width (px)','สูง (px)':'Height (px)',
+'ความละเอียด PNG':'PNG resolution','1 เท่า':'1x','2 เท่า (คมชัด)':'2x (sharp)','4 เท่า (งานพิมพ์)':'4x (print)','บันทึก PNG':'Save PNG','บันทึก SVG':'Save SVG',
+'แท่ง':'Bar','เส้นและพื้นที่':'Line and area','สัดส่วน':'Proportion','การกระจายและสถิติ':'Distribution and statistics','อื่น ๆ':'Other',
+'แท่งแนวตั้ง':'Column','แท่งแนวนอน':'Horizontal bar','แท่งซ้อน':'Stacked column','แท่งซ้อน 100%':'100% stacked column','แท่งผสมเส้น (ชุดสุดท้ายเป็นเส้น)':'Column + line (last series is the line)','น้ำตก':'Waterfall','พาเรโต':'Pareto',
+'เส้น':'Line','เส้นโค้ง':'Smooth line','เส้นขั้นบันได':'Step line','พื้นที่':'Area','พื้นที่ซ้อน':'Stacked area','วงกลม':'Pie','โดนัท':'Donut','กุหลาบ':'Rose','ทรีแมป':'Treemap','ซันเบิร์สต์':'Sunburst','กรวย':'Funnel',
+'จุดกระจาย':'Scatter','ฟอง':'Bubble','ฮิสโทแกรม':'Histogram','กล่อง (Box plot)':'Box plot','แผนที่ความร้อน':'Heatmap','เรดาร์':'Radar','แท่งเชิงขั้ว':'Polar bar','มาตรวัด':'Gauge','แท่งเทียน':'Candlestick','แซงคีย์':'Sankey',
+'สดใส (แยกสีง่าย)':'Vivid (easy to tell apart)','พาสเทล':'Pastel','ราชการ สุภาพ':'Formal','โทนน้ำเงิน':'Blues','ขาวดำ (พิมพ์)':'Grayscale (print)',
+'แถวแรกเป็นหัวตาราง คอลัมน์แรกเป็นหมวดหมู่ คอลัมน์ถัดไปเป็นชุดข้อมูล':'First row is the header, first column is the category, other columns are series.','สองคอลัมน์: ชื่อ, ค่า (ใช้เฉพาะชุดข้อมูลแรก)':'Two columns: name, value (only the first series is used).','สองคอลัมน์: รายการ, ค่าที่เพิ่มหรือลด (ระบบเติมยอดรวมให้)':'Two columns: item, increase or decrease (the total is added for you).','คอลัมน์: X, Y และคอลัมน์ที่สามคือขนาดฟอง':'Columns: X, Y, and a third for bubble size.','หนึ่งคอลัมน์: ค่าดิบ ระบบแบ่งช่วงให้เอง':'One column of raw values; bins are made for you.','แต่ละคอลัมน์คือหนึ่งกลุ่ม ใส่ค่าดิบในแถว':'Each column is one group, raw values in rows.','วันที่, ราคาเปิด, ปิด, ต่ำสุด, สูงสุด':'Date, open, close, low, high.','ต้นทาง, ปลายทาง, จำนวน (ห้ามวนกลับ)':'Source, target, amount (no loops).','ชื่อ, ค่า, ค่าเต็ม (ใช้แถวแรกแถวเดียว)':'Name, value, maximum (first row only).',
+'ต้องมีหัวตารางและข้อมูลอย่างน้อย 1 แถว':'Add a header row and at least one data row.','ไม่พบตัวเลขในข้อมูล':'No numbers found in the data.','ผลรวมต้องมากกว่าศูนย์':'The total must be greater than zero.','ไม่พบตัวเลขในคอลัมน์แรก':'No numbers found in the first column.','ทุกคอลัมน์ต้องมีตัวเลข':'Every column needs numbers.','แถวแรกต้องมีค่า':'The first row needs a value.',
+'โหลดตัววาดกราฟไม่สำเร็จ ลองเปิดหน้านี้ใหม่':'The chart library did not load. Reopen the page.','วาดกราฟไม่ได้ ตรวจรูปแบบข้อมูลอีกครั้ง':'Could not draw the chart. Check the data format.','เปิดไฟล์ฟอนต์นี้ไม่ได้':'Could not open this font file.',
+'+ เพิ่มสี':'+ Add color','แท่งซ้อนแนวนอน':'Stacked bar','แท่งซ้อนแบ่งกลุ่ม (แกน 2 ชั้น)':'Grouped stacked (two-level axis)','แท่ง + เส้น สองแกน':'Column + line, two axes','เส้นสองแกน':'Two-axis line','แผนผังเส้นโยง':'Tree diagram','แกนค่าต่ำสุด':'Value axis min','แกนค่าสูงสุด':'Value axis max','ต่อท้ายตัวเลขด้วย %':'Add % after numbers','รายงาน 10 สี':'Report (10 colors)','ไม่พบข้อมูลสำหรับแผนผัง':'No data for the diagram.',
+'คอลัมน์: กลุ่ม, รายการย่อย, แล้วตามด้วยชุดข้อมูล (เรียงแถวตามกลุ่ม)':'Columns: group, item, then series (keep rows sorted by group).','สามคอลัมน์: หมวด, ค่าแกนซ้าย, ค่าแกนขวา (ถ้าหัวคอลัมน์มี % แกนขวาจะแสดง %)':'Three columns: category, left-axis value, right-axis value (a % in the header adds %).','หนึ่งแถวคือหนึ่งเส้นทาง ช่องว่างด้านหน้าหมายถึงซ้ำกับแถวบน ใช้ | เพื่อขึ้นบรรทัดใหม่':'One row per path. Leading blanks repeat the row above. Use | for a line break.','สีของกราฟนี้ (กดที่กราฟหรือชื่อเพื่อเลือก)':'Colors in this chart (click the chart or a name)','เพิ่มขึ้น':'Increase','ลดลง':'Decrease','รวม':'Total','ราคาขึ้น':'Price up','ราคาลง':'Price down','สีกราฟ':'Chart color','− ลบสีท้าย':'− Remove last','รหัสสี (พิมพ์หรือวางได้ คั่นด้วยเว้นวรรค)':'Color codes (type or paste, separated by spaces)','แท่งแต่ละหมวดคนละสี (เมื่อมีข้อมูลชุดเดียว)':'Color each bar differently (single series)',
+'สีรุ้ง 12 สี':'Rainbow (12)','สีประจำวัน (อาทิตย์–เสาร์)':'Thai day colors (Sun–Sat)','สดจัด':'Bright','โทนร้อน':'Warm','โทนเขียว':'Greens','โทนม่วงชมพู':'Purple and pink','โทนดิน':'Earth',
+'มุมมองนี้บันทึกไฟล์ไม่ได้ ลองเปิดหน้านี้ในเบราว์เซอร์บน claude.ai':'Saving is not available in this view. Open the page in a browser on claude.ai.','บันทึกแล้ว':'Saved','ยกเลิกการบันทึก':'Save cancelled','บันทึกไม่สำเร็จ ลองอีกครั้ง':'Save failed. Try again.'};
+let lang='en';try{if(localStorage.getItem('thchart-lang')=='th')lang='th'}catch{}
+const t=x=>{if(lang=='th')return x;const m=x.match(/^กราฟชนิดนี้ต้องมีอย่างน้อย (\d+) คอลัมน์$/);return m?`This chart needs at least ${m[1]} columns.`:EN[x]??x};
+let note='';
+const say=x=>{note=x;$('msg').textContent=t(x)};
+const texts=[];
+{const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);let n;while(n=w.nextNode()){const k=n.nodeValue.trim();if(k in EN&&!n.parentElement.closest('script'))texts.push([n,n.nodeValue,k])}}
+const groups=[...document.querySelectorAll('optgroup')].map(g=>[g,g.label]);
+function applyLang(){
+ texts.forEach(([n,raw,k])=>n.nodeValue=raw.replace(k,t(k)));
+ groups.forEach(([g,k])=>g.label=t(k));
+ $('lang').textContent=lang=='en'?'ไทย':'English';$('lang').lang=lang=='en'?'th':'en';
+ document.documentElement.lang=lang;
+ $('hint').textContent=t(H[shape[$('type').value]]);
+ $('msg').textContent=t(note);
+}
+$('lang').onclick=()=>{lang=lang=='en'?'th':'en';try{localStorage.setItem('thchart-lang',lang)}catch{}applyLang();swatches();draw()};
+let chart,last,timer;
+const size=()=>({width:Math.min(3000,Math.max(300,+$('w').value||960)),height:Math.min(3000,Math.max(240,+$('h').value||600))});
+function fit(){const{width,height}=size(),s=Math.min(1,($('fit').clientWidth||width)/width);$('chart').style.transform=`scale(${s})`;$('fit').style.height=height*s+2+'px'}
+function draw(){
+ $('fsv').textContent=lang=='th'?th($('fs').value):$('fs').value;
+ const{width,height}=size();$('chart').style.width=width+'px';$('chart').style.height=height+'px';fit();
+ if(!window.echarts){say('โหลดตัววาดกราฟไม่สำเร็จ ลองเปิดหน้านี้ใหม่');return}
+ if(!chart){chart=echarts.init($('chart'));chart.on('click',p=>{const k=last?._pick(p)??-1;if(k>=0)select(k)})}
+ chart.resize({width,height});
+ try{last=build();chart.setOption(last,true);say('')}catch(e){last=null;chart.clear();say(typeof e=='string'?e:'วาดกราฟไม่ได้ ตรวจรูปแบบข้อมูลอีกครั้ง')}
+ panel();save();
+}
+const KEYS=['type','data','font','fs','title','sub','xn','yn','pal','bgc','fgc','preset','w','h','scale','thai','comma','labels','legend','grid','clear','each','ymin','ymax','pct'];
+function save(){try{const s={colors};KEYS.forEach(k=>s[k]=$(k).type=='checkbox'?$(k).checked:$(k).value);localStorage.setItem('thchart',JSON.stringify(s))}catch{}}
+function loadFont(){const f=$('font').value;Promise.all([document.fonts.load(`400 20px "${f}"`,'กa1๑'),document.fonts.load(`700 20px "${f}"`,'กa1๑')]).catch(()=>{}).then(draw)}
+
+$('data').value=Q;
+try{const s=JSON.parse(localStorage.getItem('thchart'));if(s){KEYS.forEach(k=>{if(k in s){const e=$(k);if(e.type=='checkbox')e.checked=s[k];else e.value=s[k]}});if(s.colors)colors=s.colors;if(!$('font').value)$('font').value='Sarabun'}}catch{}
+let prevShape=shape[$('type').value];applyLang();
+$('type').onchange=()=>{const n=shape[$('type').value];
+ // เปลี่ยนตัวอย่างให้ตรงชนิดกราฟ เฉพาะเมื่อผู้ใช้ยังไม่ได้แก้ข้อมูล
+ if($('data').value.trim()==S[prevShape].trim())$('data').value=S[n];
+ prevShape=n;$('hint').textContent=t(H[n]);draw()};
+$('sample').onclick=()=>{$('data').value=S[shape[$('type').value]];draw()};
+$('csv').onchange=async e=>{const f=e.target.files[0];if(!f)return;const b=await f.arrayBuffer();let t;try{t=new TextDecoder('utf-8',{fatal:true}).decode(b)}catch{t=new TextDecoder('windows-874').decode(b)}$('data').value=t.replace(/^\uFEFF/,'');draw()};
+$('fontfile').onchange=async e=>{const f=e.target.files[0];if(!f)return;const name=f.name.replace(/\.\w+$/,'').replace(/["\\]/g,'');try{const face=new FontFace(name,await f.arrayBuffer());await face.load();document.fonts.add(face);$('font').append(new Option(name,name));$('font').value=name;draw()}catch{say('เปิดไฟล์ฟอนต์นี้ไม่ได้')}};
+$('font').onchange=loadFont;
+$('addc').onclick=()=>{colors.push(hsl((colors.length*137.5)%360,.65,.5));swatches();draw()};
+$('delc').onclick=()=>{colors.pop();swatches();draw()};
+$('hex').onchange=()=>{const list=($('hex').value.match(/#?\b([0-9a-f]{6}|[0-9a-f]{3})\b/gi)||[]).slice(0,24).map(c=>{let h=c.replace('#','').toLowerCase();if(h.length==3)h=h.replace(/./g,'$&$&');return'#'+h});if(list.length)colors=list;swatches();draw()};
+$('pal').onchange=()=>{colors=[...PALS[$('pal').value]];swatches();draw()};
+$('preset').onchange=()=>{const v=$('preset').value;if(v)[$('w').value,$('h').value]=v.split('x');draw()};
+['w','h'].forEach(k=>$(k).addEventListener('input',()=>$('preset').value=''));
+['data','fs','title','sub','xn','yn','bgc','fgc','w','h','thai','comma','labels','legend','grid','clear','scale','each','ymin','ymax','pct'].forEach(k=>$(k).addEventListener('input',()=>{clearTimeout(timer);timer=setTimeout(draw,150)}));
+addEventListener('resize',fit);
+
+let downloads=null;
+const ready=window.claude?.use?window.claude.use('downloads').then(d=>downloads=d).catch(()=>{}):Promise.resolve();
+ready.then(()=>{if(!downloads){$('png').disabled=$('svg').disabled=true;say('มุมมองนี้บันทึกไฟล์ไม่ได้ ลองเปิดหน้านี้ในเบราว์เซอร์บน claude.ai')}});
+async function save_file(ext,data){try{await downloads.save({filename:'กราฟ.'+ext,data});say('บันทึกแล้ว')}catch(e){say(e.code=='declined'?'ยกเลิกการบันทึก':'บันทึกไม่สำเร็จ ลองอีกครั้ง')}}
+function exportChart(kind){
+ if(!downloads||!last)return;
+ const{width,height}=size();
+ if(kind=='svg'){const c=echarts.init(null,null,{renderer:'svg',ssr:true,width,height});c.setOption(last);const s=c.renderToSVGString();c.dispose();return save_file('svg',s)}
+ const div=document.createElement('div'),c=echarts.init(div,null,{width,height});c.setOption(last);
+ const url=c.getDataURL({type:'png',pixelRatio:+$('scale').value});c.dispose();
+ const bin=atob(url.split(',')[1]),a=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)a[i]=bin.charCodeAt(i);
+ save_file('png',new Blob([a],{type:'image/png'}));
+}
+$('png').onclick=()=>exportChart('png');$('svg').onclick=()=>exportChart('svg');
+swatches();draw();loadFont();
+</script>
+
+</body></html>
