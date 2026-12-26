@@ -79,7 +79,7 @@ button{cursor:pointer}button.p{background:var(--accent);border-color:var(--accen
 <div class="stage">
  <div id="fit"><div id="chart"></div></div>
  <div class="bar"><p class="hint">สีของกราฟนี้ (กดที่กราฟหรือชื่อเพื่อเลือก)</p><div class="r" id="items"></div><div class="r" id="chips" hidden></div></div>
- <div class="bar r"><label>ความละเอียด PNG<select id="scale"><option value="1">1 เท่า</option><option value="2" selected>2 เท่า (คมชัด)</option><option value="4">4 เท่า (งานพิมพ์)</option></select></label><button class="p" id="png">บันทึก PNG</button><button id="svg">บันทึก SVG</button></div>
+ <div class="bar r"><label>ความละเอียด PNG<select id="scale"><option value="1">1 เท่า</option><option value="2" selected>2 เท่า (คมชัด)</option><option value="4">4 เท่า (งานพิมพ์)</option></select></label><button class="p" id="png">บันทึก PNG</button></div>
  <p class="hint" id="msg" role="status"></p>
 </div>
 </div>
@@ -379,27 +379,21 @@ $('preset').onchange=()=>{const v=$('preset').value;if(v)[$('w').value,$('h').va
 addEventListener('resize',fit);
 
 function save_file(ext,data){
- const blob=data instanceof Blob?data:new Blob([data],{type:ext==='svg'?'image/svg+xml;charset=utf-8':'image/png'});
+ const blob=data instanceof Blob?data:new Blob([data],{type:'image/png'});
  const url=URL.createObjectURL(blob), link=document.createElement('a');
  link.href=url;link.download='กราฟ.'+ext;document.body.appendChild(link);link.click();link.remove();
  setTimeout(()=>URL.revokeObjectURL(url),60000);say('เริ่มดาวน์โหลดแล้ว');
 }
-function exportChart(kind){
+function exportChart(){
  if(!last||!chart){say('กรุณาสร้างกราฟก่อนบันทึก');return}
  try{
-  const{width,height}=size();
-  if(kind==='svg'){
-   const c=echarts.init(null,null,{renderer:'svg',ssr:true,width,height});
-   try{c.setOption({...last,animation:false});save_file('svg',c.renderToSVGString())}finally{c.dispose()}
-   return;
-  }
   const url=chart.getDataURL({type:'png',pixelRatio:+$('scale').value});
   const bin=atob(url.split(',')[1]),a=new Uint8Array(bin.length);
   for(let i=0;i<bin.length;i++)a[i]=bin.charCodeAt(i);
   save_file('png',new Blob([a],{type:'image/png'}));
  }catch(e){say('บันทึกไม่สำเร็จ ลองอีกครั้ง')}
 }
-$('png').onclick=()=>exportChart('png');$('svg').onclick=()=>exportChart('svg');
+$('png').onclick=()=>exportChart();
 swatches();draw();loadFont();
 </script>
 
