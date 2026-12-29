@@ -120,6 +120,7 @@ button.p:hover{background:var(--accent);filter:brightness(.95)}
  <label>ชื่อกราฟ<input type="text" id="title" value="ยอดขายรายไตรมาส ปี 2569"></label>
  <label>คำอธิบายใต้ชื่อ<input type="text" id="sub" value="หน่วย: พันบาท (ข้อมูลตัวอย่าง)"></label>
  <div class="r"><label>ชื่อแกนนอน<input type="text" id="xn"></label><label>ชื่อแกนตั้ง<input type="text" id="yn"></label></div>
+ <label>แนวชื่อแต่ละแท่ง<select id="barLabelAngle"><option value="0" selected>แนวนอน</option><option value="45">เอียง 45°</option><option value="90">แนวตั้ง</option></select></label>
  <div class="r"><label>แกนค่าต่ำสุด<input type="text" id="ymin" inputmode="decimal"></label><label>แกนค่าสูงสุด<input type="text" id="ymax" inputmode="decimal"></label></div>
  <label class="c"><input type="checkbox" id="pct">ต่อท้ายตัวเลขด้วย %</label>
  <div class="r"><label class="c"><input type="checkbox" id="labels" checked>ตัวเลขบนกราฟ</label><label class="c"><input type="checkbox" id="legend" checked>คำอธิบายสี</label><label class="c"><input type="checkbox" id="grid" checked>เส้นตาราง</label></div>
@@ -246,9 +247,10 @@ function build(){
   need(2);const item=body.map(r=>th((r[1]??'').trim())),mid={};let start=0;
   for(let i=1;i<=cats.length;i++)if(i==cats.length||cats[i]!=cats[start]){mid[Math.floor((start+i-1)/2)]=cats[start];start=i}
   const edge=i=>i==0||cats[i]!=cats[i-1];
-  o.xAxis=[ax('category','',item,{axisLabel:{...text,fontSize:fs*.7,interval:0,rotate:90},axisTick:{show:false}}),
-   ax('category',$('xn').value,cats.map((_,i)=>mid[i]??''),{position:'bottom',offset:fs*5,axisLine:{show:false},axisTick:{show:true,interval:edge,length:fs*1.6},axisLabel:{...text,fontSize:fs*.85,interval:0},nameGap:fs*2.5})];
-  o.yAxis=ax('value',$('yn').value,undefined,{nameGap:fs*3.6});o.grid.bottom+=fs*2.5;
+  const angle=+document.getElementById('barLabelAngle').value,labelSpace=angle===90?fs*5:angle===45?fs*3.8:fs*1.8;
+  o.xAxis=[ax('category','',item,{axisLabel:{...text,fontSize:fs*.7,interval:0,rotate:angle},axisTick:{show:false}}),
+   ax('category',$('xn').value,cats.map((_,i)=>mid[i]??''),{position:'bottom',offset:labelSpace,axisLine:{show:false},axisTick:{show:true,interval:edge,length:fs*1.6},axisLabel:{...text,fontSize:fs*.85,interval:0},nameGap:fs*2.5})];
+  o.yAxis=ax('value',$('yn').value,undefined,{nameGap:fs*3.6});o.grid.bottom+=labelSpace+fs*.8;
   o.series=names.slice(1).map((n,j)=>({name:n,type:'bar',stack:'a',data:cols[j+1],label:vl({position:'top',show:show&&j==names.length-2,formatter:p=>f(cols.slice(1).reduce((a,c)=>a+(c[p.dataIndex]||0),0))}),labelLayout:{hideOverlap:true}}));break}
  case'hgroupstack':{
   need(2);
@@ -389,7 +391,7 @@ function select(k){
 }
 
 // ภาษาเมนู: ใช้ข้อความไทยเป็นคีย์ เนื้อหาในกราฟไม่ถูกแปล
-const EN={'แท่งซ้อนแนวนอนแบ่งกลุ่ม (แกน 2 ชั้น)':'Horizontal grouped stacked (two-level axis)','สร้างและปรับแต่งกราฟ':'Create and customize charts','ตั้งค่ากราฟ':'Chart settings','ตัวอย่างกราฟ':'Chart preview','สด':'Live','สตูดิโอกราฟไทย':'Thai Chart Studio','ชนิดกราฟและข้อมูล':'Chart type and data','ชนิดกราฟ':'Chart type',
+const EN={'แนวชื่อแต่ละแท่ง':'Bar label orientation','แนวนอน':'Horizontal','เอียง 45°':'Tilted 45°','แนวตั้ง':'Vertical','แท่งซ้อนแนวนอนแบ่งกลุ่ม (แกน 2 ชั้น)':'Horizontal grouped stacked (two-level axis)','สร้างและปรับแต่งกราฟ':'Create and customize charts','ตั้งค่ากราฟ':'Chart settings','ตัวอย่างกราฟ':'Chart preview','สด':'Live','สตูดิโอกราฟไทย':'Thai Chart Studio','ชนิดกราฟและข้อมูล':'Chart type and data','ชนิดกราฟ':'Chart type',
 'ข้อมูล (คัดลอกจาก Excel มาวางได้ ใช้เลขไทยหรืออารบิกก็ได้)':'Data (paste from Excel; Thai or Arabic digits)','ใช้ข้อมูลตัวอย่าง':'Use sample data','เปิดไฟล์ CSV':'Open CSV file',
 'ตัวเลขและตัวอักษร':'Numbers and text','ใช้เลขไทย (๐–๙)':'Thai numerals (๐–๙)','คั่นหลักพัน':'Thousands separator','ฟอนต์':'Font','เพิ่มฟอนต์จากเครื่อง เช่น TH Sarabun New (.ttf .otf .woff)':'Add a font from your device, e.g. TH Sarabun New (.ttf .otf .woff)',
 'ขนาดตัวอักษร':'Font size','ชื่อกราฟ':'Chart title','คำอธิบายใต้ชื่อ':'Subtitle','ชื่อแกนนอน':'X axis title','ชื่อแกนตั้ง':'Y axis title','ตัวเลขบนกราฟ':'Data labels','คำอธิบายสี':'Legend','เส้นตาราง':'Gridlines',
@@ -443,7 +445,7 @@ function draw(){
  try{last=build();chart.setOption(last,true);say('')}catch(e){last=null;chart.clear();say(typeof e=='string'?e:'วาดกราฟไม่ได้ ตรวจรูปแบบข้อมูลอีกครั้ง')}
  panel();save();
 }
-const KEYS=['type','data','font','fs','title','sub','xn','yn','pal','bgc','fgc','preset','w','h','scale','thai','comma','labels','legend','grid','clear','each','ymin','ymax','pct'];
+const KEYS=['type','data','font','fs','title','sub','xn','yn','barLabelAngle','pal','bgc','fgc','preset','w','h','scale','thai','comma','labels','legend','grid','clear','each','ymin','ymax','pct'];
 function save(){try{const s={colors};KEYS.forEach(k=>s[k]=$(k).type=='checkbox'?$(k).checked:$(k).value);localStorage.setItem('thchart',JSON.stringify(s))}catch{}}
 function loadFont(){const f=$('font').value;Promise.all([document.fonts.load(`400 20px "${f}"`,'กa1๑'),document.fonts.load(`700 20px "${f}"`,'กa1๑')]).catch(()=>{}).then(draw)}
 
@@ -464,7 +466,7 @@ $('hex').onchange=()=>{const list=($('hex').value.match(/#?\b([0-9a-f]{6}|[0-9a-
 $('pal').onchange=()=>{colors=[...PALS[$('pal').value]];swatches();draw()};
 $('preset').onchange=()=>{const v=$('preset').value;if(v)[$('w').value,$('h').value]=v.split('x');draw()};
 ['w','h'].forEach(k=>$(k).addEventListener('input',()=>$('preset').value=''));
-['data','fs','title','sub','xn','yn','bgc','fgc','w','h','thai','comma','labels','legend','grid','clear','scale','each','ymin','ymax','pct'].forEach(k=>$(k).addEventListener('input',()=>{clearTimeout(timer);timer=setTimeout(draw,150)}));
+['data','fs','title','sub','xn','yn','barLabelAngle','bgc','fgc','w','h','thai','comma','labels','legend','grid','clear','scale','each','ymin','ymax','pct'].forEach(k=>$(k).addEventListener('input',()=>{clearTimeout(timer);timer=setTimeout(draw,150)}));
 addEventListener('resize',fit);
 
 function save_file(ext,data){
