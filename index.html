@@ -169,7 +169,7 @@ const S={
  dual:'เดือน,จำนวนที่ตรวจ,% ที่ตรวจพบ\nก.ย.,1097724,11.9\nต.ค.,1530507,25.6\nพ.ย.,1785867,18.4',
  tree:'ระดับ 1,ระดับ 2,ระดับ 3\nบัญชีตัวอย่าง | 1000 โพสต์,ช่องทาง ก | 600 โพสต์,หมวด 1 | 400 โพสต์\n,,หมวด 2 | 200 โพสต์\n,ช่องทาง ข | 400 โพสต์,หมวด 1 | 250 โพสต์\n,,หมวด 3 | 150 โพสต์'};
 const H={table:'แถวแรกเป็นหัวตาราง คอลัมน์แรกเป็นหมวดหมู่ คอลัมน์ถัดไปเป็นชุดข้อมูล',one:'สองคอลัมน์: ชื่อ, ค่า (ใช้เฉพาะชุดข้อมูลแรก)',water:'สองคอลัมน์: รายการ, ค่าที่เพิ่มหรือลด (ระบบเติมยอดรวมให้)',xy:'คอลัมน์: X, Y และคอลัมน์ที่สามคือขนาดฟอง',values:'หนึ่งคอลัมน์: ค่าดิบ ระบบแบ่งช่วงให้เอง',box:'แต่ละคอลัมน์คือหนึ่งกลุ่ม ใส่ค่าดิบในแถว',stock:'วันที่, ราคาเปิด, ปิด, ต่ำสุด, สูงสุด',flow:'ต้นทาง, ปลายทาง, จำนวน (ห้ามวนกลับ)',gauge:'ชื่อ, ค่า, ค่าเต็ม (ใช้แถวแรกแถวเดียว)',group:'คอลัมน์: กลุ่ม, รายการย่อย, แล้วตามด้วยชุดข้อมูล (เรียงแถวตามกลุ่ม)',dual:'สามคอลัมน์: หมวด, ค่าแกนซ้าย, ค่าแกนขวา (ถ้าหัวคอลัมน์มี % แกนขวาจะแสดง %)',tree:'หนึ่งแถวคือหนึ่งเส้นทาง ช่องว่างด้านหน้าหมายถึงซ้ำกับแถวบน ใช้ | เพื่อขึ้นบรรทัดใหม่'};
-const TYPES=[['แท่ง',[['bar','แท่งแนวตั้ง','table'],['hbar','แท่งแนวนอน','table'],['stack','แท่งซ้อน','table'],['hstack','แท่งซ้อนแนวนอน','table'],['groupstack','แท่งซ้อนแบ่งกลุ่ม (แกน 2 ชั้น)','group'],['stack100','แท่งซ้อน 100%','table'],['combo','แท่งผสมเส้น (ชุดสุดท้ายเป็นเส้น)','table'],['dual','แท่ง + เส้น สองแกน','dual'],['dualline','เส้นสองแกน','dual'],['waterfall','น้ำตก','water'],['pareto','พาเรโต','one']]],
+const TYPES=[['แท่ง',[['bar','แท่งแนวตั้ง','table'],['hbar','แท่งแนวนอน','table'],['stack','แท่งซ้อน','table'],['hstack','แท่งซ้อนแนวนอน','table'],['groupstack','แท่งซ้อนแบ่งกลุ่ม (แกน 2 ชั้น)','group'],['hgroupstack','แท่งซ้อนแนวนอนแบ่งกลุ่ม (แกน 2 ชั้น)','group'],['stack100','แท่งซ้อน 100%','table'],['combo','แท่งผสมเส้น (ชุดสุดท้ายเป็นเส้น)','table'],['dual','แท่ง + เส้น สองแกน','dual'],['dualline','เส้นสองแกน','dual'],['waterfall','น้ำตก','water'],['pareto','พาเรโต','one']]],
  ['เส้นและพื้นที่',[['line','เส้น','table'],['smooth','เส้นโค้ง','table'],['step','เส้นขั้นบันได','table'],['area','พื้นที่','table'],['areastack','พื้นที่ซ้อน','table']]],
  ['สัดส่วน',[['pie','วงกลม','one'],['donut','โดนัท','one'],['rose','กุหลาบ','one'],['treemap','ทรีแมป','table'],['sunburst','ซันเบิร์สต์','table'],['funnel','กรวย','one']]],
  ['การกระจายและสถิติ',[['scatter','จุดกระจาย','xy'],['bubble','ฟอง','xy'],['histogram','ฮิสโทแกรม','values'],['boxplot','กล่อง (Box plot)','box'],['heatmap','แผนที่ความร้อน','table']]],
@@ -250,6 +250,20 @@ function build(){
    ax('category',$('xn').value,cats.map((_,i)=>mid[i]??''),{position:'bottom',offset:fs*5,axisLine:{show:false},axisTick:{show:true,interval:edge,length:fs*1.6},axisLabel:{...text,fontSize:fs*.85,interval:0},nameGap:fs*2.5})];
   o.yAxis=ax('value',$('yn').value,undefined,{nameGap:fs*3.6});o.grid.bottom+=fs*2.5;
   o.series=names.slice(1).map((n,j)=>({name:n,type:'bar',stack:'a',data:cols[j+1],label:vl({position:'top',show:show&&j==names.length-2,formatter:p=>f(cols.slice(1).reduce((a,c)=>a+(c[p.dataIndex]||0),0))}),labelLayout:{hideOverlap:true}}));break}
+ case'hgroupstack':{
+  need(2);
+  const item=body.map(r=>th((r[1]??'').trim())),mid={};let start=0;
+  for(let i=1;i<=cats.length;i++)if(i==cats.length||cats[i]!=cats[start]){mid[Math.floor((start+i-1)/2)]=cats[start];start=i}
+  const edge=i=>i==0||cats[i]!=cats[i-1];
+  const itemSpace=Math.min(fs*12,Math.max(fs*4,...item.map(n=>n.length*fs*.55)));
+  o.xAxis=ax('value',$('yn').value,undefined,{nameGap:fs*2.2});
+  o.yAxis=[
+   ax('category','',item,{inverse:true,position:'left',axisLabel:{...text,fontSize:fs*.85,interval:0},axisTick:{show:false}}),
+   ax('category','',cats.map((_,i)=>mid[i]??''),{inverse:true,position:'left',offset:itemSpace+fs,axisLine:{show:false},axisTick:{show:true,interval:edge,length:fs*.7},axisLabel:{...text,fontSize:fs*.85,interval:0}})
+  ];
+  o.grid.left=itemSpace+fs*5;o.grid.right=fs*4;
+  o.series=names.slice(1).map((n,j)=>({name:n,type:'bar',stack:'a',data:cols[j+1],label:vl({position:'right',show:show&&j==names.length-2,formatter:p=>f(cols.slice(1).reduce((a,c)=>a+(c[p.dataIndex]||0),0))}),labelLayout:{hideOverlap:true}}));
+  break}
  case'dual':case'dualline':{
   need(2);const u2=names[1].includes('%')?'%':unit,f2=v=>fmt(v)+u2;
   Object.assign(o,xy(cats));o.grid.right=fs*4.5;
@@ -351,7 +365,7 @@ function build(){
  else if(o.series[0].colorBy=='data'||o.series.some(x=>x.colorBy=='data'))by(o.xAxis.data&&type!='hbar'&&type!='hstack'?o.xAxis.data:type=='hbar'||type=='hstack'?o.yAxis.data:cats,p=>p.name);
  else if(type=='radar')by(names,p=>p.name);
  else if(type=='tree')fixed(head.map((h,i)=>[h,i]),p=>p.data.depth??-1);
- else if(type=='groupstack')by(names.slice(1),p=>p.seriesName);
+ else if(type=='groupstack'||type=='hgroupstack')by(names.slice(1),p=>p.seriesName);
  else if(type=='pareto')by(o.series.map(x=>x.name),p=>p.seriesName);
  else if(['scatter','bubble','histogram','boxplot','heatmap','gauge'].includes(type))fixed([['สีกราฟ',0]],()=>0);
  else by(names,p=>p.seriesName);
@@ -375,7 +389,7 @@ function select(k){
 }
 
 // ภาษาเมนู: ใช้ข้อความไทยเป็นคีย์ เนื้อหาในกราฟไม่ถูกแปล
-const EN={'สร้างและปรับแต่งกราฟ':'Create and customize charts','ตั้งค่ากราฟ':'Chart settings','ตัวอย่างกราฟ':'Chart preview','สด':'Live','สตูดิโอกราฟไทย':'Thai Chart Studio','ชนิดกราฟและข้อมูล':'Chart type and data','ชนิดกราฟ':'Chart type',
+const EN={'แท่งซ้อนแนวนอนแบ่งกลุ่ม (แกน 2 ชั้น)':'Horizontal grouped stacked (two-level axis)','สร้างและปรับแต่งกราฟ':'Create and customize charts','ตั้งค่ากราฟ':'Chart settings','ตัวอย่างกราฟ':'Chart preview','สด':'Live','สตูดิโอกราฟไทย':'Thai Chart Studio','ชนิดกราฟและข้อมูล':'Chart type and data','ชนิดกราฟ':'Chart type',
 'ข้อมูล (คัดลอกจาก Excel มาวางได้ ใช้เลขไทยหรืออารบิกก็ได้)':'Data (paste from Excel; Thai or Arabic digits)','ใช้ข้อมูลตัวอย่าง':'Use sample data','เปิดไฟล์ CSV':'Open CSV file',
 'ตัวเลขและตัวอักษร':'Numbers and text','ใช้เลขไทย (๐–๙)':'Thai numerals (๐–๙)','คั่นหลักพัน':'Thousands separator','ฟอนต์':'Font','เพิ่มฟอนต์จากเครื่อง เช่น TH Sarabun New (.ttf .otf .woff)':'Add a font from your device, e.g. TH Sarabun New (.ttf .otf .woff)',
 'ขนาดตัวอักษร':'Font size','ชื่อกราฟ':'Chart title','คำอธิบายใต้ชื่อ':'Subtitle','ชื่อแกนนอน':'X axis title','ชื่อแกนตั้ง':'Y axis title','ตัวเลขบนกราฟ':'Data labels','คำอธิบายสี':'Legend','เส้นตาราง':'Gridlines',
